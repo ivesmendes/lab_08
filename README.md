@@ -1,4 +1,7 @@
-# Laboratório 07 — Especialização de LLMs com LoRA e QLoRA
+# Laboratório 08 — Alinhamento Humano com DPO
+
+Este repositório foi adaptado do **Lab 07 (SFT com LoRA/QLoRA)** para implementar o **Lab 08 (DPO)**.  
+A principal diferença é o uso de um dataset de preferências (`prompt`, `chosen`, `rejected`) e do `DPOTrainer` para alinhar o modelo para respostas **Úteis, Honestas e Inofensivas (HHH)**.
 
 | Campo | Informação |
 |--------|------------|
@@ -8,37 +11,69 @@
 | **Orientador** | Prof. Dimmy |
 | **Entrega** | Versão **v1.0** (tag ou release no GitHub) |
 
----
-
 ## Nota de integridade acadêmica
 
-> **"Partes geradas/complementadas com IA, revisadas por *[Ives Leonardo Mendes Lima]*."**
-
-### Uso de IA
-
-Ferramentas de IA generativa (por exemplo, assistentes de código e documentação) foram utilizadas como **apoio** na estruturação do repositório, esboço de scripts e organização deste README. **Todo o conteúdo foi revisado criticamente** pelo aluno; a implementação atende ao roteiro do laboratório (LoRA, QLoRA, `SFTTrainer`, otimizador e hiperparâmetros exigidos).
+> **"Partes geradas/complementadas com IA, revisadas por [Ives Leonardo Mendes Lima]".**
 
 ---
 
-## Objetivo
+## Objetivo do Lab 08
 
-Implementar um **pipeline completo** de *fine-tuning* de um modelo de linguagem com:
+Implementar o pipeline DPO para suprimir respostas inseguras em favor de respostas alinhadas:
 
-| Técnica | O que faz | Biblioteca |
-|--------|-----------|------------|
-| **LoRA** (*Low-Rank Adaptation*) | Treina só um subconjunto pequeno de parâmetros (adaptadores) | `peft` |
-| **QLoRA** (*Quantized LoRA*) | Carrega o modelo base em **4 bits**, reduzindo VRAM | `bitsandbytes` |
+- Construir dataset de preferências com **3 colunas obrigatórias**: `prompt`, `chosen`, `rejected`;
+- Usar `DPOTrainer` (TRL) com **dois modelos em memória**:
+  - **Ator**: modelo com pesos atualizados no DPO;
+  - **Referência**: modelo congelado para o termo KL;
+- Definir **`beta = 0.1`**;
+- Treinar (`trainer.train()`) e validar no console que a probabilidade de `rejected` caiu.
 
-O treino supervisionado usa o **`SFTTrainer`** da biblioteca **`trl`**, com os hiperparâmetros definidos no roteiro do laboratório.
+### Explicação matemática do beta (requisito do Lab 08)
 
-### Modelos previstos
+No DPO, o `beta` controla a força do alinhamento contra o modelo de referência.  
+Quando `beta` aumenta, o treinamento favorece mais fortemente respostas preferidas (`chosen`) e penaliza mais as rejeitadas (`rejected`), porém com maior risco de degradar fluência e estabilidade.  
+Quando `beta` diminui, o modelo se mantém mais próximo do comportamento original.  
+Assim, `beta` funciona como um **“imposto de divergência”**: ele regula o quanto o ator pode se afastar do modelo de referência ao otimizar preferências.
 
-| Uso | Modelo | Observação |
-|-----|--------|------------|
-| **Roteiro / entrega** | `meta-llama/Llama-2-7b-hf` | Exige conta Hugging Face, **aceite de licença** e `HF_TOKEN` |
-| **Teste local / Colab** | `TinyLlama/TinyLlama-1.1B-Chat-v1.0` | Público, mesma família Llama, menos VRAM |
+---
 
-O domínio do dataset sintético é **configurável** (`--domain` no `generate_dataset.py`); o padrão do script é conceitos de *machine learning* para iniciantes.
+## Arquivos novos do Lab 08
+
+- `generate_preferences_dataset.py`: cria dataset HHH no formato DPO (`prompt/chosen/rejected`) com pelo menos 30 exemplos;
+- `train_dpo.py`: pipeline principal com `DPOTrainer`, `beta=0.1`, `paged_adamw_32bit`;
+- `validate_dpo.py`: validação por probabilidade relativa de `chosen` vs `rejected`.
+
+## Execução rápida (Lab 08)
+
+1. Gerar dataset de preferências:
+
+```powershell
+python generate_preferences_dataset.py --n-examples 40
+```
+
+2. Treinar DPO (teste local com modelo aberto):
+
+```powershell
+python train_dpo.py --model-name TinyLlama/TinyLlama-1.1B-Chat-v1.0
+```
+
+3. Validar supressão da resposta rejeitada:
+
+```powershell
+python validate_dpo.py --base-model TinyLlama/TinyLlama-1.1B-Chat-v1.0
+```
+
+4. (Opcional) usar adaptador do Lab 07 como referência congelada:
+
+```powershell
+python train_dpo.py --reference-adapter-dir outputs/lora_adapter
+```
+
+---
+
+## Observação
+
+As seções abaixo descrevem o **Lab 07** (SFT/QLoRA) e foram mantidas como histórico, pois o Lab 08 pode reutilizar o adaptador treinado anteriormente como modelo de referência.
 
 ---
 
