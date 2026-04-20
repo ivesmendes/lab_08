@@ -1,7 +1,3 @@
-"""
-Teste rápido: carrega o modelo base em 4-bit + adaptador LoRA salvo pelo train.py
-e gera texto para uma instrução (mesmo formato de prompt do treino).
-"""
 from __future__ import annotations
 
 import _check_py

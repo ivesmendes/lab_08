@@ -1,8 +1,3 @@
-"""
-Fine-tuning QLoRA com SFTTrainer (TRL), conforme Laboratório 07.
-LoRA: r=64, alpha=16, dropout=0.1 | BnB: 4-bit nf4, compute float16
-Otimizador: paged_adamw_32bit | Scheduler: cosine | warmup_ratio: 0.03
-"""
 from __future__ import annotations
 
 import os
@@ -10,7 +5,6 @@ import sys
 
 
 def _restart_with_utf8_on_windows() -> None:
-    """TRL carrega .jinja em UTF-8; no Windows o padrão cp1252 quebra o import."""
     if sys.platform != "win32" or sys.flags.utf8_mode:
         return
     os.execv(sys.executable, [sys.executable, "-X", "utf8", *sys.argv])
@@ -90,7 +84,6 @@ def main() -> None:
 
     hf_token = os.environ.get("HF_TOKEN") or os.environ.get("HUGGING_FACE_HUB_TOKEN")
 
-    # Passo 2: quantização 4-bit nf4, compute float16
     bnb_config = BitsAndBytesConfig(
         load_in_4bit=True,
         bnb_4bit_quant_type="nf4",
@@ -107,7 +100,6 @@ def main() -> None:
         tokenizer.pad_token = tokenizer.eos_token
     tokenizer.padding_side = "right"
 
-    # "auto" com VRAM apertada manda parte do modelo para CPU; BnB 4-bit não aceita isso.
     device_map: str | dict[str, int] = "auto" if args.device_map == "auto" else {"": 0}
 
     model = AutoModelForCausalLM.from_pretrained(
@@ -122,7 +114,6 @@ def main() -> None:
     if hasattr(model, "enable_input_require_grads"):
         model.enable_input_require_grads()
 
-    # Passo 3: LoRA — r=64, alpha=16, dropout=0.1, CAUSAL_LM
     peft_config = LoraConfig(
         r=64,
         lora_alpha=16,
@@ -136,7 +127,6 @@ def main() -> None:
     dataset = load_dataset("json", data_files=str(args.train_file), split="train")
     dataset = dataset.map(build_text, remove_columns=dataset.column_names)
 
-    # Passo 4: SFTTrainer (TRL ≥1.x) + otimizador paginado, cosine, warmup 3%
     training_args = SFTConfig(
         output_dir=str(args.output_dir),
         num_train_epochs=args.epochs,
