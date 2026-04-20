@@ -1,7 +1,3 @@
-"""
-Gera dataset sintético (instrução + resposta) via API OpenAI.
-Requisito do laboratório: ≥50 pares, split ~90/10, saída .jsonl
-"""
 from __future__ import annotations
 
 import _check_py

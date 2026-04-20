@@ -1,4 +1,3 @@
-"""Evita confusão com Python 3.14+ no Windows (PyTorch / pydantic-core quebram)."""
 from __future__ import annotations
 
 import sys
